@@ -6,26 +6,22 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
-    defaults:
-      run:
-        working-directory: iklassik
+    runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
-        with:
-          sparse-checkout-cone-mode: false
 
-      - name: Unzip
-        working-directory: .
-        run: unzip -q iklassik.zip
+      - name: Unzip project
+        run: unzip -q -o iklassik.zip
 
       - name: Install tools
         run: brew install xcodegen ldid
 
-      - name: Generate project
+      - name: Generate Xcode project
+        working-directory: iklassik
         run: xcodegen generate
 
       - name: Build (unsigned)
+        working-directory: iklassik
         run: |
           xcodebuild \
             -project iklassik.xcodeproj \
@@ -40,6 +36,7 @@ jobs:
             clean build
 
       - name: Package IPA
+        working-directory: iklassik
         run: |
           APP=build/Build/Products/Release-iphoneos/iklassik.app
           ldid -S "$APP" || true
@@ -47,7 +44,8 @@ jobs:
           cp -R "$APP" Payload/
           zip -qry iklassik.ipa Payload
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
         with:
           name: iklassik-ipa
           path: iklassik/iklassik.ipa
